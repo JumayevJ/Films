@@ -60,12 +60,14 @@ class Database:
 
 class Logger:
     def __init__(self):
-        logging.basicConfig(
-            filename=LOGS_FILE,
-            format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-            level=logging.INFO
-        )
-        self.logger = logging.getLogger(__name__)
+        self.logger = logging.getLogger("films.activity")
+        self.logger.setLevel(logging.INFO)
+        self.logger.propagate = False
+        if not self.logger.handlers:
+            os.makedirs(os.path.dirname(LOGS_FILE), exist_ok=True)
+            handler = logging.FileHandler(LOGS_FILE, encoding="utf-8")
+            handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
+            self.logger.addHandler(handler)
     
     def log_activity(self, action: str, user_id: int):
         """Harakatlarni logga yozish"""
@@ -118,10 +120,36 @@ class MovieBot:
         for handler in handlers:
             self.app.add_handler(handler)
 
-    def load_config(self):
-        """Konfiguratsiya faylini yuklash"""
-        with open(CONFIG_FILE, "r") as f:
-            return json.load(f)
+    @staticmethod
+    def load_config():
+        token = os.environ.get("TELEGRAM_BOT_TOKEN")
+        admin_id = os.environ.get("TELEGRAM_ADMIN_ID")
+        if token is None or admin_id is None:
+            try:
+                with open(CONFIG_FILE, encoding="utf-8") as config_file:
+                    local_config = json.load(config_file)
+            except FileNotFoundError:
+                local_config = {}
+            except (OSError, ValueError):
+                raise ValueError("Could not read config.json as JSON.") from None
+            if not isinstance(local_config, dict):
+                raise ValueError("config.json must contain a JSON object.")
+            if token is None:
+                token = local_config.get("token")
+            if admin_id is None:
+                admin_id = local_config.get("admin_id")
+
+        if not isinstance(token, str) or not token.strip():
+            raise ValueError("Set TELEGRAM_BOT_TOKEN or add a token to your local config.json.")
+        if isinstance(admin_id, bool) or not isinstance(admin_id, (int, str)):
+            raise ValueError("Set TELEGRAM_ADMIN_ID to a positive integer or update your local config.json.")
+        try:
+            admin_id = int(admin_id)
+        except ValueError:
+            admin_id = 0
+        if admin_id <= 0:
+            raise ValueError("Set TELEGRAM_ADMIN_ID to a positive integer or update your local config.json.")
+        return {"token": token.strip(), "admin_id": admin_id}
 
     def is_admin(self, user_id: int) -> bool:
         """Admin tekshiruvi"""
@@ -323,5 +351,8 @@ class MovieBot:
         self.app.run_polling()
 
 if __name__ == "__main__":
-    bot = MovieBot()
+    try:
+        bot = MovieBot()
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
     bot.run()
