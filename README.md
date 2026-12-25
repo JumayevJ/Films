@@ -1,21 +1,32 @@
-# Films
+# Films — Telegram Kino Bot
 
-**A Python Telegram bot for browsing a movie catalog.**
+**Python va SQLite asosida qurilgan to'liq o'zbekcha Telegram kino va serial tomosha qilish boti.**
 
-Films provides a small conversational interface for discovering movie entries and helps an administrator maintain the catalog from Telegram. It uses the Telegram Bot API and local JSON storage. The bot does not host, download or stream movies; it stores administrator-provided reference links.
+Foydalanuvchilar kino kodi, nomi, janri, top-ro'yxatlar yoki inline qidiruv orqali filmlarni topib, **botning o'zida video ko'rinishida** (yoki Telegram kanal havolasi orqali) tomosha qila oladi. Admin esa barcha jarayonlarni to'liq ishlaydigan `/admin` panelidan boshqaradi.
 
-## Implemented capabilities
+## Imkoniyatlar
 
-- Search movie titles and descriptions (up to five matching results).
-- Browse the catalog or request a random recommendation.
-- Add a movie through an administrator-only, five-step conversation: title, description, genre, year and Telegram link.
-- Send administrator broadcast messages to registered user IDs.
-- Persist movie and user records in JSON and record activity in a local log.
-- Load configuration from environment variables or a local JSON file. The interface is in Uzbek.
+### Foydalanuvchilar uchun
+- **Kino kodi va tezkor qidiruv:** Chatga shunchaki kod (`42`) yoki kino nomini yuborish, `/search <nomi>`, hamda deep-link (`/start movie_42`).
+- **Botning o'zida tomosha qilish:** Video/hujjat `file_id` orqali to'g'ridan-to'g'ri streaming video yuborish va `t.me/` kanal havolalarini qo'llab-quvvatlash.
+- **Seriallar va qismlar:** Fasl va qismlar bo'yicha sahifalangan menyu orqali har bir qismni alohida ko'rish.
+- **Katalog va kashfiyot:** Tugmali sahifalash (`🎬 Barcha kinolar`), `🎭 Janrlar`, `🔥 Top kinolar` (ko'rishlar va reyting bo'yicha), `🎲 Tasodifiy kino`.
+- **Shaxsiy kabinet:** `⭐ Saqlanganlar`, `🕘 Ko'rilganlar` tarixi, 1–5 yulduzli baholash va `📩 Kino buyurtma` yuborish.
+- **Inline rejim:** Istalgan chatda `@bot_nomi <kino>` yozib do'stlarga kino kartasini ulashish.
 
-## Run locally
+### Admin uchun
+- **To'liq `/admin` paneli:** Statistika (jami va 7 kunlik faol foydalanuvchilar, kinolar, qismlar, ko'rishlar, top 5 kinolar), kinolarni boshqarish, xabar tarqatish, majburiy obuna va buyurtmalar.
+- **9 bosqichli kino qo'shish ustasi (`/addmovie`):** Video fayl, poster rasm, til/sifat, janr, yil, `t.me/` havola va avtomatik yoki maxsus kod (ixtiyoriy bosqichlarni bir tugmada o'tkazish mumkin).
+- **Tahrirlash va seriallar:** Istalgan kino maydonini yangilash, o'chirish, hamda fasl/qismlar qo'shish.
+- **Majburiy obuna boshqaruvi:** Kanallarni qo'shish/o'chirish va bir tugma bilan yoqib-o'chirish.
+- **Kontent himoyasi (`protect_content`):** Videolarni forward/saqlashdan himoyalash rejimini yoqish/o'chirish.
+- **Xabar tarqatish (`/broadcast` yoki admin paneldan):** Matn, rasm yoki video xabarlarni `RetryAfter` va `Forbidden` xatolarini inobatga olib barcha faol foydalanuvchilarga yuborish.
+- **Arxiv kanaldan avtomatik qo'shish (ixtiyoriy):** `TELEGRAM_ARCHIVE_CHANNEL_ID` sozlansa, arxiv kanalga tashlangan videolar avtomatik katalogga indekslanadi.
+- **Avtomatik JSON → SQLite migratsiya:** Avvalgi `data/movies.json` va `data/users.json` ma'lumotlari birinchi ishga tushirishda avtomatik `data/films.db` ga ko'chiriladi.
 
-You need Python, Git, a Telegram bot token from BotFather, and your own numeric Telegram user ID for the administrator account.
+## Ishga tushirish
+
+Talablar: Python 3.11+, BotFather'dan olingan bot tokeni va Telegram admin ID.
 
 ```bash
 git clone https://github.com/JumayevJ/Films.git
@@ -25,72 +36,51 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-On Windows PowerShell, replace the activation line with `.\.venv\Scripts\Activate.ps1`.
+### Sozlash
 
-Choose one configuration method:
+**A usul — Muhit o'zgaruvchilari (tavsiya):**
 
-**Option A — environment variables** (PowerShell):
-
-```powershell
-$env:TELEGRAM_BOT_TOKEN = 'replace-with-your-bot-token'
-$env:TELEGRAM_ADMIN_ID = '123456789'
+```bash
+export TELEGRAM_BOT_TOKEN="replace-with-your-bot-token"
+export TELEGRAM_ADMIN_ID="123456789"
+# Ixtiyoriy:
+# export TELEGRAM_ADMIN_IDS="123456789,987654321"
+# export TELEGRAM_ARCHIVE_CHANNEL_ID="-1001234567890"
 python main.py
 ```
 
-Replace the placeholders with your own local credentials. Do not paste a real bot token into the repository, an issue, or a screenshot.
+**B usul — `config.json`:** [`config.example.json`](config.example.json) faylidan `config.json` nusxa olib `token` va `admin_id` ni kiriting, so'ng `python main.py` ni ishga tushiring. Muhit o'zgaruvchilari ustunlikka ega.
 
-**Option B — local config file:** copy [`config.example.json`](config.example.json) to `config.json`; set `token` to your bot token and `admin_id` to your own positive Telegram numeric ID. Run `python main.py`. Environment variables take precedence when present. The local config and generated `data/` directory are gitignored.
+## Buyruqlar
 
-| Configuration | Purpose |
+| Buyruq | Vazifasi |
 | --- | --- |
-| `TELEGRAM_BOT_TOKEN` | Bot API token, supplied locally |
-| `TELEGRAM_ADMIN_ID` | Numeric ID of the authorized administrator |
-| `config.json` (optional) | Local fallback for `token` and `admin_id` |
+| `/start` | Asosiy menyu (yoki `/start movie_<kod>`) |
+| `/search <so'rov>` | Kino nomi, tavsifi, janri yoki kodi bo'yicha qidirish |
+| `/list` | Sahifalangan barcha kinolar ro'yxati |
+| `/random` | Tasodifiy kino tavsiyasi |
+| `/help` | Qo'llanma va buyruqlar |
+| `/admin` | Admin boshqaruv paneli |
+| `/addmovie` | Yangi kino qo'shish |
+| `/broadcast <xabar>` | Barcha foydalanuvchilarga xabar yuborish |
+| `/cancel` | Faol jarayonni bekor qilish |
 
-## Usage
+## Tuzilishi
 
-Open your configured bot in Telegram. Start with `/start`, then use these commands:
-
-| Command | Behavior |
+| Fayl / Papka | Mas'uliyat |
 | --- | --- |
-| `/help` | List supported user and administrator commands |
-| `/search Example` | Find movie titles or descriptions containing “Example” |
-| `/random` | Return a random catalog entry, if any exist |
-| `/list` | List stored titles and years |
-| `/addmovie` | Administrator: follow prompts to add an entry |
-| `/cancel` | Cancel an active add-movie conversation |
-| `/broadcast <message>` | Administrator: send a message to recorded user IDs |
-| `/admin` | Administrator: show the current admin menu |
+| [`main.py`](main.py) | `MovieBot` yig'uvchisi va polling ishga tushirish |
+| [`kinobot/config.py`](kinobot/config.py) | Muhit va JSON konfiguratsiyasini yuklash hamda tekshirish |
+| [`kinobot/database.py`](kinobot/database.py) | SQLite sxemasi, CRUD, qidiruv, reyting, saqlanganlar, tarix va JSON migratsiyasi |
+| [`kinobot/validators.py`](kinobot/validators.py) | Yil, URL/`t.me/`, kod va matn tekshiruvlari |
+| [`kinobot/formatters.py`](kinobot/formatters.py) | HTML karta formatlash, limitlar va inline tugmalar |
+| [`kinobot/services/subscription.py`](kinobot/services/subscription.py) | Majburiy kanal obunasini tekshirish |
+| [`kinobot/handlers/user.py`](kinobot/handlers/user.py) | Foydalanuvchi menyusi, qidiruv, tomosha qilish, buyurtma va inline rejim |
+| [`kinobot/handlers/admin.py`](kinobot/handlers/admin.py) | Admin paneli, kino/serial qo'shish-tahrirlash, broadcast va kanallar |
+| [`tests/`](tests/) va [`test_main.py`](test_main.py) | Unit va integratsiya testlari |
 
-For a safe demo, add a fictional sample movie with a reference to a Telegram channel you own or have permission to use. The implementation checks that year input contains digits and the link starts with `https://t.me/` or `t.me/`; it does not verify the linked content. Use only lawful reference links.
-
-## Structure
-
-| File | Responsibility |
-| --- | --- |
-| [`main.py`](main.py) | `MovieBot` registers command and conversation handlers; `Database` reads/writes local JSON; `Logger` records activity |
-| [`requirements.txt`](requirements.txt) | Pinned `python-telegram-bot==22.8` dependency |
-| [`config.example.json`](config.example.json) | Safe template for the optional local configuration |
-| [`test_main.py`](test_main.py) | Configuration and first-run activity-log unit tests |
-
-At runtime, the bot writes `data/movies.json`, `data/users.json`, and `data/activity.log` as needed. The data files contain administrator-provided catalog references and Telegram identifiers; treat them as private local records.
-
-## Tests
-
-Run the existing unit tests from the repository root:
+## Testlar
 
 ```bash
-python -m unittest -v
+python -m unittest discover -v
 ```
-
-Four tests cover environment precedence, local configuration fallback, safe validation errors, and log-directory initialization. All four passed in an isolated local copy of commit `e6c4aa6` using the pinned Telegram library (22.8) during the December 17, 2026 documentation review. The tests do not contact Telegram. Live polling and message delivery were not exercised.
-
-## Current limitations and roadmap
-
-- **Admin menu:** the menu displays inline buttons for statistics, broadcasts and the movie list, but no callback-query handler is registered. Use the implemented commands; wire the buttons or remove them.
-- **Storage:** JSON writes are not atomic and the catalog is not a relational database. Introduce atomic writes or SQLite and test missing, corrupt and concurrent records.
-- **Validation:** add year bounds and real URL parsing; cap message lengths and paginate long catalogs to fit Telegram limits; handle empty searches explicitly.
-- **Privacy and reliability:** define retention for user IDs/activity logs, avoid broad error logging, and test command authorization plus broadcast failures using mocks.
-- **Demo:** capture a short walkthrough using a fresh bot and fictional catalog data after the testable command flows are complete.
-
-No live deployment, audience size or production readiness is claimed.

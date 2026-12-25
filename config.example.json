@@ -1,4 +1,8 @@
 {
   "token": "your-bot-token",
-  "admin_id": 0
+  "admin_id": 0,
+  "admin_ids": [],
+  "archive_channel_id": null,
+  "database_path": "data/films.db",
+  "logs_file": "data/activity.log"
 }

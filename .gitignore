@@ -3,3 +3,7 @@
 /config.json
 /data/
 __pycache__/
+*.py[cod]
+*.db
+*.db-wal
+*.db-shm
